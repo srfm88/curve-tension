@@ -1,0 +1,15 @@
+{
+  "name": "Curve Tension",
+  "version": "1.0.1",
+  "description": "Shows and sets the handle tension (%) of selected curve segments in Fontra.",
+  "entry-points": [
+    {
+      "type": "editor",
+      "script": "start.js",
+      "function": "start"
+    }
+  ],
+  "license": "GPL-3.0-or-later",
+  "author": "srfm",
+  "homepage": "https://github.com/srfm88/curve-tension"
+}
