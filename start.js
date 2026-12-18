@@ -20,11 +20,10 @@ const PRESETS = [50, 55, 60, 65, 70, 75, 80, 85];
 // Step for the minus / plus buttons (percent)
 const STEP = 1;
 
-export function start(editor, pluginPath, internals) {
-  const html = internals.core.htmlUtils;
-  const { parseSelection } = internals.core.utils;
-  const Panel = internals.editor.panel.default;
-  const { glyphSelector } = internals.editor.visualizationLayerDefinitions;
+// Works with older Fontra versions (plugin gets only the editor) and newer ones
+// (plugin also gets "internals"). Nothing from "internals" is required.
+export function start(editor, pluginPath) {
+  const Panel = findPanelBaseClass();
 
   class FitCurvePanel extends Panel {
     identifier = "curve-tension";
@@ -212,15 +211,17 @@ export function start(editor, pluginPath, internals) {
     }
   }
 
-  customElements.define("curve-tension-panel", FitCurvePanel);
+  if (!customElements.get("curve-tension-panel")) {
+    customElements.define("curve-tension-panel", FitCurvePanel);
+  }
   editor.addSidebarPanel(new FitCurvePanel(editor), "right");
 
   // Canvas display: dashed line between the handle tips plus both percentages,
-  // for selected segments. Can be switched off in the glyph display settings.
-  editor.registerVisualizationLayerDefinition({
+  // for selected segments.
+  registerLayer(editor, {
     identifier: "curve-tension.percentages",
     name: "Curve Tension: percentages",
-    selectionFunc: glyphSelector("editing"),
+    selectionFunc: (visContext) => visContext.glyphsBySelectionMode?.editing || [],
     userSwitchable: true,
     defaultOn: true,
     zIndex: 550,
@@ -258,6 +259,66 @@ export function start(editor, pluginPath, internals) {
       }
     },
   });
+}
+
+// ---- helpers that replace Fontra internals ----
+
+function findPanelBaseClass() {
+  // The base class of Fontra's built-in sidebar panels.
+  for (const tag of ["panel-glyph-note", "panel-selection-info", "panel-transformation"]) {
+    const cls = customElements.get(tag);
+    if (cls) {
+      return Object.getPrototypeOf(cls);
+    }
+  }
+  throw new Error("Curve Tension: could not find Fontra's panel class");
+}
+
+const html = {
+  createDomElement(tag, attrs = {}, children = []) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      el.setAttribute(key, value);
+    }
+    for (const child of children) {
+      el.append(child);
+    }
+    return el;
+  },
+  div(attrs = {}, children = []) {
+    return html.createDomElement("div", attrs, children);
+  },
+};
+
+function parseSelection(selection) {
+  // "point/12" -> { point: [12] }
+  const result = {};
+  for (const item of selection || []) {
+    const [kind, index] = item.split("/");
+    (result[kind] ??= []).push(Number(index));
+  }
+  for (const list of Object.values(result)) {
+    list.sort((a, b) => a - b);
+  }
+  return result;
+}
+
+function registerLayer(editor, layerDef) {
+  if (typeof editor.registerVisualizationLayerDefinition === "function") {
+    // newer Fontra: also adds an on/off switch to the glyph display settings
+    editor.registerVisualizationLayerDefinition(layerDef);
+    return;
+  }
+  // older Fontra: add the layer directly
+  const layers = editor.visualizationLayers;
+  const defs = layers.definitions;
+  let index = defs.findIndex((d) => layerDef.zIndex < d.zIndex);
+  if (index < 0) {
+    index = defs.length;
+  }
+  defs.splice(index, 0, layerDef);
+  layers.toggle(layerDef.identifier, true);
+  editor.canvasController?.requestUpdate();
 }
 
 function formatValues(values) {

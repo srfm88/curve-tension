@@ -1,4 +1,4 @@
-# Curve Tension (Fontra plugin) v1.0.1
+# Curve Tension (Fontra plugin) v1.0.2
 
 Shows and sets the handle tension of curve segments in the Fontra font editor.
 
@@ -18,7 +18,7 @@ Extend both handles until they meet. Tension = handle length ÷ distance from it
 ## Install
 1. In Fontra: menu **Fontra > Plugin Manager**, click **+**.
 2. Plugin path, either:
-   - a fixed version (recommended): `https://cdn.jsdelivr.net/gh/srfm88/curve-tension@v1.0.1`
+   - a fixed version (recommended): `https://cdn.jsdelivr.net/gh/srfm88/curve-tension@v1.0.2`
    - always the newest: `https://cdn.jsdelivr.net/gh/srfm88/curve-tension@main`
 3. Click **Create**, then reload the editor window.
 
